@@ -1,0 +1,280 @@
+scalar UUID
+scalar BigDecimal
+scalar DateTime
+
+type Query {
+    # User Queries
+    getUser(id: UUID!): User
+    getCurrentUser: User
+    getAllUsers: [User!]!
+
+    # Transaction Queries
+    getTransaction(id: UUID!): Transaction
+    getUserTransactions(userId: UUID!): [Transaction!]!
+    getAllTransactions: [Transaction!]!
+    getTransactionsByCategory(category: String!): [Transaction!]!
+
+    # Carbon Reports & Stats
+    getMonthlySummary(userId: UUID!, year: Int!, month: Int!): MonthlySummary!
+    getCarbonStats(userId: UUID!): CarbonStats!
+    getCategoryBreakdown(userId: UUID!): [CategoryBreakdown!]!
+    getMonthlyHistoricalCarbon(userId: UUID!): [Float!]!
+    getCarbonReport(userId: UUID!, year: Int!, month: Int!): CarbonReport
+    getAllCarbonReports(userId: UUID!): [CarbonReport!]!
+
+    # Eco Suggestions
+    getEcoSuggestions(userId: UUID!): [EcoSuggestion!]!
+    getUnreadSuggestions(userId: UUID!): [EcoSuggestion!]!
+
+    # Categories & Emission Factors
+    getAllCategories: [Category!]!
+    getEmissionFactors: [EmissionFactor!]!
+
+    # Merchant Rules
+    getMerchantRules: [MerchantRule!]!
+
+    # Bulk Imports
+    getUserBulkImports(userId: UUID!): [BulkImport!]!
+    getBulkImport(id: UUID!): BulkImport
+    getUserAccounts(userId: UUID!): [Account!]!
+}
+
+type Mutation {
+    # Auth Mutations
+    register(input: RegisterInput!): AuthResponse!
+    login(input: LoginInput!): AuthResponse!
+    refreshToken(token: String!): AuthResponse!
+
+    # User Mutations
+    updateUserProfile(input: UpdateProfileInput!): User!
+    changePassword(oldPassword: String!, newPassword: String!): Boolean!
+    updateCarbonBudget(budget: BigDecimal!): User!
+
+    # Transaction Mutations
+    createTransaction(input: TransactionInput!): Transaction!
+    updateTransaction(id: UUID!, input: TransactionInput!): Transaction!
+    deleteTransaction(id: UUID!): Boolean!
+
+    # Carbon Report Mutations
+    generateMonthlyReport(userId: UUID!, year: Int!, month: Int!): CarbonReport!
+
+    # Eco Suggestion Mutations
+    generateEcoSuggestions(userId: UUID!): [EcoSuggestion!]!
+    markSuggestionAsRead(suggestionId: UUID!): EcoSuggestion!
+
+    # Admin Mutations - Emission Factors
+    updateCarbonFactor(category: String!, factor: BigDecimal!): EmissionFactor!
+
+    # Admin Mutations - Merchant Rules
+    createMerchantRule(merchantPattern: String!, categoryName: String!, priority: Int): MerchantRule!
+    updateMerchantRule(id: UUID!, isActive: Boolean!): MerchantRule!
+
+    # Bulk Import Mutations
+    deleteBulkImport(id: UUID!): Boolean!
+
+    # Account Mutations
+    createAccount(input: CreateAccountInput!): Account!
+}
+
+type Subscription {
+    transactionCreated(userId: UUID!): Transaction!
+    carbonFootprintUpdated(userId: UUID!): CarbonUpdate!
+}
+
+# Input Types
+input RegisterInput {
+    email: String!
+    password: String!
+    firstName: String!
+    lastName: String!
+    phoneNumber: String
+}
+
+input LoginInput {
+    email: String!
+    password: String!
+}
+
+input UpdateProfileInput {
+    firstName: String
+    lastName: String
+    phoneNumber: String
+}
+
+input TransactionInput {
+    amount: BigDecimal
+    currency: String
+    category: String
+    merchant: String
+    description: String
+}
+
+input CreateAccountInput {
+    name: String!
+    accountType: String!
+    currency: String
+    initialBalance: BigDecimal
+}
+
+# Response Types
+type AuthResponse {
+    token: String!
+    user: User!
+}
+
+type User {
+    id: UUID!
+    email: String!
+    firstName: String
+    lastName: String
+    fullName: String
+    phoneNumber: String
+    role: String!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+type Transaction {
+    id: UUID!
+    amount: BigDecimal!
+    currency: String!
+    category: String!
+    merchantName: String
+    description: String
+    carbonFootprint: BigDecimal!
+    date: DateTime!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+    userId: UUID!
+}
+
+type Category {
+    id: UUID!
+    name: String!
+    nameFr: String
+    description: String
+    icon: String
+    color: String
+    createdAt: DateTime!
+}
+
+type EmissionFactor {
+    id: UUID!
+    category: Category!
+    factorValue: BigDecimal!
+    unit: String!
+    source: String
+    effectiveDate: String!
+    endDate: String
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+type MonthlySummary {
+    userId: UUID!
+    year: Int!
+    month: Int!
+    totalCarbon: BigDecimal!
+    totalAmount: BigDecimal!
+    transactionCount: Int!
+    averageCarbonPerTransaction: BigDecimal!
+}
+
+type CarbonStats {
+    userId: UUID!
+    totalCarbon: BigDecimal!
+    monthlyCarbon: BigDecimal!
+    carbonBudget: BigDecimal!
+    carbonPercentage: Float!
+    ecoScore: Int!
+}
+
+type CategoryBreakdown {
+    category: String!
+    totalCarbon: BigDecimal!
+    totalAmount: BigDecimal!
+    transactionCount: Int!
+    percentage: Float!
+}
+
+type CarbonUpdate {
+    userId: UUID!
+    totalCarbon: BigDecimal!
+    monthlyCarbon: BigDecimal!
+    ecoScore: Int!
+    timestamp: DateTime!
+}
+
+type CarbonReport {
+    id: UUID!
+    userId: UUID!
+    reportMonth: String!
+    totalCarbonG: BigDecimal!
+    categoryBreakdown: String
+    recommendations: String
+    createdAt: DateTime!
+    # Frontend-friendly fields (resolved via CarbonReportResolver)
+    year: Int!
+    month: Int!
+    totalCarbon: BigDecimal!
+    totalAmount: BigDecimal!
+    transactionCount: Int!
+    topCategories: [TopCategory!]!
+    generatedAt: String!
+}
+
+type TopCategory {
+    category: String!
+    amount: BigDecimal!
+    carbon: BigDecimal!
+}
+
+type EcoSuggestion {
+    id: UUID!
+    suggestionType: String!
+    title: String!
+    description: String!
+    categoryName: String
+    potentialSavingG: BigDecimal
+    priority: Int!
+    isRead: Boolean!
+    createdAt: DateTime!
+}
+
+type MerchantRule {
+    id: UUID!
+    merchantPattern: String!
+    categoryName: String
+    priority: Int!
+    isActive: Boolean!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+type Account {
+    id: UUID!
+    userId: UUID!
+    name: String!
+    accountType: String!
+    currency: String!
+    balance: BigDecimal!
+    isActive: Boolean!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+}
+
+type BulkImport {
+    id: UUID!
+    userId: UUID!
+    accountId: UUID
+    fileName: String!
+    fileFormat: String!
+    totalRows: Int!
+    successfulRows: Int!
+    failedRows: Int!
+    status: String!
+    errorLog: String
+    importDetails: String
+    createdAt: DateTime!
+    completedAt: DateTime
+}
